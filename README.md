@@ -16,6 +16,7 @@
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.7/log_output">1.7. External access with Ingress<a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.8/todo_app">1.8. The project, step 5</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.9/ping_pong">1.9. More services</a></li>
+    <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.10/log_output">1.10. Even more services</a></li>
 </ul>
 
 ## Stack

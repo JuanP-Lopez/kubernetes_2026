@@ -1,0 +1,15 @@
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\bin\Debug\net10.0\LogGenerator.exe
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\bin\Debug\net10.0\LogGenerator.deps.json
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\bin\Debug\net10.0\LogGenerator.runtimeconfig.json
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\bin\Debug\net10.0\LogGenerator.dll
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\bin\Debug\net10.0\LogGenerator.pdb
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.AssemblyInfoInputs.cache
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.AssemblyInfo.cs
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.csproj.CoreCompileInputs.cache
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.sourcelink.json
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.dll
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\refint\LogGenerator.dll
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.pdb
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\LogGenerator.genruntimeconfig.cache
+C:\Users\lopez\Escritorio\kubernetes_2026\log_output\generator\obj\Debug\net10.0\ref\LogGenerator.dll

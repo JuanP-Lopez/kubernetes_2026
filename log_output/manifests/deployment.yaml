@@ -13,8 +13,21 @@ spec:
         app: log-output
     spec:
       containers:
-        - name: log-output
-          image: log_output:1.7
+        - name: log-generator
+          image: log-generator:1.10
+          imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: shared-logs
+              mountPath: /usr/src/app/files
+        - name: log-reader
+          image: log-reader:1.10
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
+              name: http
+          volumeMounts:
+            - name: shared-logs
+              mountPath: /usr/src/app/files
+      volumes:
+        - name: shared-logs
+          emptyDir: {}

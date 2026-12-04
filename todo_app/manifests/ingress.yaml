@@ -1,11 +1,11 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
-metadata: 
+metadata:
   name: todo-app-ingress
 spec:
   ingressClassName: traefik
   rules:
-    - host: localhost
+    - host: todo.localhost
       http:
         paths:
           - path: /
@@ -15,4 +15,3 @@ spec:
                 name: todo-app-svc
                 port:
                   number: 8080
-                  

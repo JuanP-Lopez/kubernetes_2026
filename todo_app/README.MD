@@ -1,41 +1,106 @@
-# 1.8. The project, step 5
+# Exercise 1.12 – The Project, Step 6
 
-Solution for Exercise 1.8. The project, step 5
+This exercise extends the Todo application by adding a random image from [Lorem Picsum](https://picsum.photos/1200).
+The application downloads an image and caches it for 10 minutes. The cached image is stored in a Kubernetes Persistent Volume, ensuring that it survives container restarts.
 
-## Description
+The application uses the following storage structure:
 
-The app has a setup with a Ingress.
-
-The Todo App responds to HTTP GET requests sent to the / endpoint with a message indicating 
-that the application is running. The application responds `TODO app is running in Port NNNN.`.
-
-## Run in Kubernetes
-
-Cluster creation:
-```powershell
-k3d cluster create --port 8082:30080@agent:0 -p 8081:80@loadbalancer --agents 2
+```text
+/app/cache/
+├── image.jpg
+└── metadata.txt
 ```
 
-Apply the Deployment:
+- `image.jpg`: downloaded image.
+- `metadata.txt`: UTC timestamp indicating when the image was downloaded.
+
+The cache directory is mounted from a Persistent Volume Claim.
+1. When the application receives its first image request, it downloads an image from Lorem Picsum.
+2. The image and its download timestamp are stored in the persistent volume.
+3. Requests within the 10-minute cache period reuse the stored image.
+4. Once the cache expires, the application serves the previous image and starts downloading a replacement in the background.
+5. The next request receives the updated image once the download has completed.
+
+The cache duration defaults to 600 seconds and can be adjusted using the `IMAGE_CACHE_DURATION_SECONDS` environment variable for testing.
+
+Kubernetes storage
+Two Kubernetes resources provide persistent storage:
+
+- `todo-image-cache-pv.yaml`: defines the Persistent Volume.
+- `todo-image-cache-pvc.yaml`: defines the Persistent Volume Claim.
+
+The volume uses a hostPath directory:
+
+```text
+/var/lib/k3s/shared-data/todo-image-cache
+```
+
+The PV is associated with `k3d-k3s-default-agent-0` through node affinity.
+
+The Deployment mounts the PVC at:
+```text
+/app/cache
+```
+
+This allows the cached image and metadata to remain available after the application container restarts.
+
+The Todo application is deployed with:
+- Deployment: `todo-app`
+- Service: `todo-app-svc`
+- Persistent Volume: `todo-image-cache-pv`
+- Persistent Volume Claim: `todo-image-cache-pvc`
+- Ingress: `todo-app-ingress`
+
+The application uses one replica because its cache synchronization mechanism is process-local.
+
+### Accessing the application
+
+The application is exposed through Traefik using the following hostname:
+```text
+http://todo.localhost:8081/
+```
+
+The image endpoint is:
+```text
+http://todo.localhost:8081/image
+```
+
+On Windows, the following entry must be added to the hosts file:
+```text
+127.0.0.1 todo.localhost
+```
+
+The existing Ingress for Ping-pong and Log-output remains unchanged.
+
+## Building and deploying
+
+From the repository root:
 ```powershell
+docker build -t todo_app:1.12 .\todo_app\
+```
+
+Import the image into the k3d cluster:
+```powershell
+k3d image import todo_app:1.12 -c k3s-default
+```
+
+Apply the Kubernetes manifests:
+```powershell
+kubectl apply -f .\persistent_volumes\todo-image-cache-pv.yaml
+kubectl apply -f .\persistent_volumes\todo-image-cache-pvc.yaml
 kubectl apply -f .\todo_app\manifests\deployment.yaml
-```
-
-Apply the Service:
-```powershell
 kubectl apply -f .\todo_app\manifests\service.yaml
-```
-
-Apply the Ingress:
-```bash
 kubectl apply -f .\todo_app\manifests\ingress.yaml
 ```
 
-Access the application:
-```bash
-http://localhost:8081/
+Verify the Deployment:
+```powershell
+kubectl rollout status deployment/todo-app
+kubectl get pods -l app=todo-app -o wide
+kubectl get pv,pvc
 ```
 
-## Screenshots
+## Screenshot
 
-![Application Running](./screenshots/web_request_ingress.png)
+In the following screenshot we can see the endpoint that is accesible through a web browser.
+![Todo App Web](./screenshots/todoapp_web.png)

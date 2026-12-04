@@ -18,6 +18,7 @@
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.9/ping_pong">1.9. More services</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.10/log_output">1.10. Even more services</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.11/ping_pong">1.11. Persisting data</a></li>
+    <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.12/todo_app">1.12. The project, step 6</a></li>
 </ul>
 
 ## Stack

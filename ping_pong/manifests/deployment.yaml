@@ -12,9 +12,18 @@ spec:
       labels:
         app: ping-pong
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3d-k3s-default-agent-0
       containers:
         - name: ping-pong
-          image: ping_pong:1.9
+          image: ping_pong:1.11
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
+          volumeMounts:
+            - name: pingpong-storage
+              mountPath: /usr/src/app/pingpong
+      volumes:
+        - name: pingpong-storage
+          persistentVolumeClaim:
+            claimName: pingpong-log-pvc

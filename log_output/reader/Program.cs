@@ -1,8 +1,8 @@
 var builder = WebApplication.CreateBuilder(args);
-
 var app = builder.Build();
 
 var filePath = "/usr/src/app/files/output.txt";
+var pingpongFilePath = "/usr/src/app/pingpong/pingpong.txt";
 
 app.MapGet("/", async () =>
 {
@@ -25,6 +25,9 @@ app.MapGet("/", async () =>
 
         using var reader = new StreamReader(stream);
         var content = await reader.ReadToEndAsync();
+        var pingpongCount = File.Exists(pingpongFilePath) ? await File.ReadAllTextAsync(pingpongFilePath) : "0";
+
+        content += $"Ping Pongs: {pingpongCount.Trim()}";
 
         return Results.Text(
             content,

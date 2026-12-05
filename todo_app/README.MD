@@ -1,4 +1,12 @@
-# Exercise 1.12 – The Project, Step 6
+# Exercise 1.13 – The Project, Step 7
+
+The Todo application now includes its first basic todo functionality:
+
+Todo input: A text field that accepts a maximum of 140 characters.
+Send button: Added as the interface control for submitting new todos. It does not send or store data yet.
+Todo list: Displays four hardcoded example tasks.
+
+The interface is served directly by the ASP.NET Core application. The existing Lorem Picsum image functionality and persistent image cache remain unchanged. This exercise establishes the initial frontend structure for the todo functionality, which can be extended in future steps.
 
 This exercise extends the Todo application by adding a random image from [Lorem Picsum](https://picsum.photos/1200).
 The application downloads an image and caches it for 10 minutes. The cached image is stored in a Kubernetes Persistent Volume, ensuring that it survives container restarts.

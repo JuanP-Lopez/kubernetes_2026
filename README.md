@@ -22,6 +22,11 @@
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/1.13/todo_app">1.13. The project, step 7</a></li>
 </ul>
 
+<h3>Chapter 3</h2>
+<ul>
+    <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.1/ping_pong">2.1. Connecting pods</a></li>
+</ul>
+
 ## Stack
 
 - Docker

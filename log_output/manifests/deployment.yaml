@@ -22,7 +22,7 @@ spec:
             - name: shared-logs
               mountPath: /usr/src/app/files
         - name: log-reader
-          image: log-reader:1.11
+          image: log-reader:2.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -30,11 +30,6 @@ spec:
           volumeMounts:
             - name: shared-logs
               mountPath: /usr/src/app/files
-            - name: pingpong-storage
-              mountPath: /usr/src/app/pingpong
       volumes:
         - name: shared-logs
           emptyDir: {}
-        - name: pingpong-storage
-          persistentVolumeClaim:
-            claimName: pingpong-log-pvc

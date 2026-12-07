@@ -2,7 +2,12 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 var filePath = "/usr/src/app/files/output.txt";
-var pingpongFilePath = "/usr/src/app/pingpong/pingpong.txt";
+
+var httpClient = new HttpClient
+{
+    BaseAddress = new Uri("http://ping-pong-svc/"),
+    Timeout = TimeSpan.FromSeconds(5)
+};
 
 app.MapGet("/", async () =>
 {
@@ -25,9 +30,10 @@ app.MapGet("/", async () =>
 
         using var reader = new StreamReader(stream);
         var content = await reader.ReadToEndAsync();
-        var pingpongCount = File.Exists(pingpongFilePath) ? await File.ReadAllTextAsync(pingpongFilePath) : "0";
 
-        content += $"Ping Pongs: {pingpongCount.Trim()}";
+        var pingpongCount = await httpClient.GetStringAsync("pongs");
+
+        content += $"Ping / Pongs: {pingpongCount.Trim()}";
 
         return Results.Text(
             content,
@@ -38,6 +44,22 @@ app.MapGet("/", async () =>
     {
         return Results.Problem(
             detail: "Unable to read the log file.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+    catch (HttpRequestException exception)
+    {
+        Console.WriteLine($"Unable to contact Ping Pong: {exception.Message}");
+
+        return Results.Problem(
+            detail: "Unable to retrieve the Ping Pong counter.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+    catch (TaskCanceledException)
+    {
+        return Results.Problem(
+            detail: "The Ping Pong request timed out.",
             statusCode: StatusCodes.Status503ServiceUnavailable
         );
     }

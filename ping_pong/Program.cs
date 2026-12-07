@@ -1,27 +1,22 @@
+using System.Threading;
+
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
-const string filePath = "/usr/src/app/pingpong/pingpong.txt";
-var directory = Path.GetDirectoryName(filePath);
-
-if (!string.IsNullOrEmpty(directory))
-{
-    Directory.CreateDirectory(directory);
-}
-
-long requestCount = File.Exists(filePath) ? long.Parse(File.ReadAllText(filePath)) : 0;
-
-var counterLock = new object();
+long requestCount = 0;
 
 app.MapGet("/pingpong", () =>
 {
-    lock (counterLock)
-    {
-        requestCount++;
-        File.WriteAllText(filePath, requestCount.ToString());
+    var currentCount = Interlocked.Increment(ref requestCount);
 
-        return Results.Text($"pong {requestCount - 1}");
-    }
+    return Results.Text($"pong {currentCount - 1}");
+});
+
+app.MapGet("/pongs", () =>
+{
+    var currentCount = Interlocked.Read(ref requestCount);
+
+    return Results.Text(currentCount.ToString());
 });
 
 app.Run("http://0.0.0.0:8080");

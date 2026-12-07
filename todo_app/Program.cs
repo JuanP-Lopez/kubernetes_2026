@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,15 @@ var port = int.TryParse(portVal, out var definedPort) && definedPort is > 0 and 
 
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 var app = builder.Build();
+var todoBackendUrl =
+    Environment.GetEnvironmentVariable("TODO_BACKEND_URL")
+    ?? "http://localhost:8080";
+
+var todoHttpClient = new HttpClient
+{
+    BaseAddress = new Uri(todoBackendUrl.TrimEnd('/') + "/"),
+    Timeout = TimeSpan.FromSeconds(10)
+};
 
 var cacheDirectory = Environment.GetEnvironmentVariable("IMAGE_CACHE_PATH") ?? "/app/cache";
 var imagePath = Path.Combine(cacheDirectory, "image.jpg");
@@ -112,9 +122,43 @@ async Task RefreshImageInBackgroundAsync()
 }
 
 
-app.MapGet("/", () =>
+
+app.MapGet("/", async () =>
 {
-    var html = """
+    List<TodoItem> todos;
+
+    try
+    {
+        todos = await todoHttpClient.GetFromJsonAsync<List<TodoItem>>("todos")
+            ?? new List<TodoItem>();
+    }
+    catch (HttpRequestException exception)
+    {
+        Console.WriteLine($"Unable to contact Todo Backend: {exception.Message}");
+
+        return Results.Problem(
+            detail: "The Todo Backend service is unavailable.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+    catch (TaskCanceledException)
+    {
+        return Results.Problem(
+            detail: "The Todo Backend request timed out.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+
+    var todoItemsHtml = todos.Count == 0
+        ? "<li>No todos yet. Create your first todo!</li>"
+        : string.Join(
+            Environment.NewLine,
+            todos.Select(todo =>
+                $"<li>{System.Net.WebUtility.HtmlEncode(todo.Task)}</li>"
+            )
+        );
+
+    var html = $$"""
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -206,7 +250,7 @@ app.MapGet("/", () =>
             <section class="todo-container">
                 <h2>Create a new todo</h2>
 
-                <form class="todo-form">
+                <form class="todo-form" method="post" action="/todos">
                     <input
                         type="text"
                         id="todo-input"
@@ -214,8 +258,9 @@ app.MapGet("/", () =>
                         maxlength="140"
                         placeholder="What needs to be done?"
                         aria-label="New todo"
+                        required
                     >
-                    <button type="button">Add +</button>
+                    <button type="submit">Add +</button>
                 </form>
             </section>
 
@@ -223,10 +268,7 @@ app.MapGet("/", () =>
                 <h2>Existing todos</h2>
 
                 <ul>
-                    <li>Learn Kubernetes</li>
-                    <li>Build a Todo application</li>
-                    <li>Explore persistent volumes</li>
-                    <li>Practice Docker and containers</li>
+                    {{todoItemsHtml}}
                 </ul>
             </section>
         </body>
@@ -236,6 +278,60 @@ app.MapGet("/", () =>
     return Results.Content(html, "text/html");
 });
 
+
+app.MapPost("/todos", async (HttpRequest request) =>
+{
+    var form = await request.ReadFormAsync();
+    var task = form["todo"].ToString().Trim();
+
+    if (string.IsNullOrWhiteSpace(task))
+    {
+        return Results.BadRequest("Todo cannot be empty.");
+    }
+
+    if (task.Length > 140)
+    {
+        return Results.BadRequest("Todo cannot exceed 140 characters.");
+    }
+
+    try
+    {
+        var response = await todoHttpClient.PostAsJsonAsync(
+            "todos",
+            new CreateTodoRequest(task)
+        );
+
+        if (!response.IsSuccessStatusCode)
+        {
+            Console.WriteLine(
+                $"Todo Backend returned status: {(int)response.StatusCode}"
+            );
+
+            return Results.Problem(
+                detail: "Unable to create the todo.",
+                statusCode: StatusCodes.Status502BadGateway
+            );
+        }
+
+        return Results.Redirect("/");
+    }
+    catch (HttpRequestException exception)
+    {
+        Console.WriteLine($"Unable to create todo: {exception.Message}");
+
+        return Results.Problem(
+            detail: "The Todo Backend service is unavailable.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+    catch (TaskCanceledException)
+    {
+        return Results.Problem(
+            detail: "The Todo Backend request timed out.",
+            statusCode: StatusCodes.Status503ServiceUnavailable
+        );
+    }
+});
 
 app.MapGet("/image", async () =>
 {
@@ -274,3 +370,6 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 app.Run();
+
+record TodoItem(int Id, string Task);
+record CreateTodoRequest(string Task);

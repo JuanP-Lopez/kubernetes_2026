@@ -16,7 +16,7 @@ spec:
         kubernetes.io/hostname: k3d-k3s-default-agent-0
       containers:
         - name: todo-app
-          image: todo_app:1.13
+          image: todo_app:2.2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -25,6 +25,8 @@ spec:
               value: "8080"
             - name: ENABLE_SHUTDOWN_ENDPOINT
               value: "true"
+            - name: TODO_BACKEND_URL
+              value: "http://todo-backend-svc"
           volumeMounts:
             - name: image-cache
               mountPath: /app/cache

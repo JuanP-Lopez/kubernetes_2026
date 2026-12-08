@@ -26,6 +26,7 @@
 <ul>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.1/ping_pong">2.1. Connecting pods</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.2/todo_backend">2.2. The project, step 8</a></li>
+    <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.2/ping_pong">2.3. Keep them separated</a></li>
 </ul>
 
 ## Stack

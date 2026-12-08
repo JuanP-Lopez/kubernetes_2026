@@ -1,114 +1,108 @@
-# Exercise 1.13 – The Project, Step 7
+# Exercise 2.4 – The project, step 9
 
-The Todo application now includes its first basic todo functionality:
+Create a dedicated Kubernetes namespace called `project` and move all resources related to the Todo application project into it.
+The `project` namespace will be used for all future project-related exercises, keeping project resources separated from the course exercise workloads.
 
-Todo input: A text field that accepts a maximum of 140 characters.
-Send button: Added as the interface control for submitting new todos. It does not send or store data yet.
-Todo list: Displays four hardcoded example tasks.
 
-The interface is served directly by the ASP.NET Core application. The existing Lorem Picsum image functionality and persistent image cache remain unchanged. This exercise establishes the initial frontend structure for the todo functionality, which can be extended in future steps.
+The following resources were moved to `project`:
+- Todo App Deployment
+- Todo App Service
+- Todo Backend Deployment
+- Todo Backend Service
+- Todo App Ingress
+- Todo image cache PersistentVolumeClaim
 
-This exercise extends the Todo application by adding a random image from [Lorem Picsum](https://picsum.photos/1200).
-The application downloads an image and caches it for 10 minutes. The cached image is stored in a Kubernetes Persistent Volume, ensuring that it survives container restarts.
+The `todo-image-cache-pv` PersistentVolume remains cluster-scoped because PersistentVolumes are not namespaced resources.
 
-The application uses the following storage structure:
+Manifest changes
+The following manifests were updated by adding `namespace: project` under their respective `metadata` sections:
+| Manifest | Resource |
+|---|---|
+| `todo_app/manifests/deployment.yaml` | Deployment `todo-app` |
+| `todo_app/manifests/service.yaml` | Service `todo-app-svc` |
+| `todo_app/manifests/ingress.yaml` | Ingress `todo-app-ingress` |
+| `todo_backend/manifests/deployment.yaml` | Deployment `todo-backend` |
+| `todo_backend/manifests/service.yaml` | Service `todo-backend-svc` |
+| `persistent_volumes/todo-image-cache-pvc.yaml` | PVC `todo-image-cache-pvc` |
 
-```text
-/app/cache/
-├── image.jpg
-└── metadata.txt
-```
+## Applying the changes
 
-- `image.jpg`: downloaded image.
-- `metadata.txt`: UTC timestamp indicating when the image was downloaded.
+Run the following commands from the repository root:
 
-The cache directory is mounted from a Persistent Volume Claim.
-1. When the application receives its first image request, it downloads an image from Lorem Picsum.
-2. The image and its download timestamp are stored in the persistent volume.
-3. Requests within the 10-minute cache period reuse the stored image.
-4. Once the cache expires, the application serves the previous image and starts downloading a replacement in the background.
-5. The next request receives the updated image once the download has completed.
-
-The cache duration defaults to 600 seconds and can be adjusted using the `IMAGE_CACHE_DURATION_SECONDS` environment variable for testing.
-
-Kubernetes storage
-Two Kubernetes resources provide persistent storage:
-
-- `todo-image-cache-pv.yaml`: defines the Persistent Volume.
-- `todo-image-cache-pvc.yaml`: defines the Persistent Volume Claim.
-
-The volume uses a hostPath directory:
-
-```text
-/var/lib/k3s/shared-data/todo-image-cache
-```
-
-The PV is associated with `k3d-k3s-default-agent-0` through node affinity.
-
-The Deployment mounts the PVC at:
-```text
-/app/cache
-```
-
-This allows the cached image and metadata to remain available after the application container restarts.
-
-The Todo application is deployed with:
-- Deployment: `todo-app`
-- Service: `todo-app-svc`
-- Persistent Volume: `todo-image-cache-pv`
-- Persistent Volume Claim: `todo-image-cache-pvc`
-- Ingress: `todo-app-ingress`
-
-The application uses one replica because its cache synchronization mechanism is process-local.
-
-### Accessing the application
-
-The application is exposed through Traefik using the following hostname:
-```text
-http://todo.localhost:8081/
-```
-
-The image endpoint is:
-```text
-http://todo.localhost:8081/image
-```
-
-On Windows, the following entry must be added to the hosts file:
-```text
-127.0.0.1 todo.localhost
-```
-
-The existing Ingress for Ping-pong and Log-output remains unchanged.
-
-## Building and deploying
-
-From the repository root:
+Create the namespace
 ```powershell
-docker build -t todo_app:1.12 .\todo_app\
+kubectl create namespace project --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Import the image into the k3d cluster:
+Validate the manifests
+Before applying the resources, validate the updated manifests:
 ```powershell
-k3d image import todo_app:1.12 -c k3s-default
-```
-
-Apply the Kubernetes manifests:
-```powershell
-kubectl apply -f .\persistent_volumes\todo-image-cache-pv.yaml
-kubectl apply -f .\persistent_volumes\todo-image-cache-pvc.yaml
 kubectl apply -f .\todo_app\manifests\deployment.yaml
 kubectl apply -f .\todo_app\manifests\service.yaml
+kubectl apply -f .\todo_backend\manifests\deployment.yaml
+kubectl apply -f .\todo_backend\manifests\service.yaml
 kubectl apply -f .\todo_app\manifests\ingress.yaml
+
+kubectl apply -f .\persistent_volumes\todo-image-cache-pvc.yaml
 ```
 
-Verify the Deployment:
+## Migrate the persistent storage
+
+First, stop Todo App to ensure that no Pod is using the volume:
 ```powershell
-kubectl rollout status deployment/todo-app
-kubectl get pods -l app=todo-app -o wide
-kubectl get pv,pvc
+kubectl scale deployment todo-app --replicas=0 -n default
+kubectl rollout status deployment/todo-app -n default
+kubectl get pods -n default -l app=todo-app
 ```
 
-## Screenshot
+Once the Pod has terminated, delete the old PVC:
+```powershell
+kubectl delete pvc todo-image-cache-pvc -n default
+```
 
-In the following screenshot we can see the endpoint that is accesible through a web browser.
-![Todo App Web](./screenshots/todoapp_web.png)
+Clear the old claim reference:
+```powershell
+kubectl patch pv todo-image-cache-pv -p '{"spec":{"claimRef":null}}'
+```
+
+Verify that the PV is available:
+```powershell
+kubectl get pv todo-image-cache-pv
+```
+
+The expected status is `Available`. Now create the new PVC in the `project` namespace:
+
+```powershell
+kubectl apply -f .\persistent_volumes\todo-image-cache-pvc.yaml
+```
+
+Verify that the PVC and PV are bound:
+```powershell
+kubectl get pvc todo-image-cache-pvc -n project
+kubectl get pv todo-image-cache-pv
+```
+
+The expected result is:
+- PVC status: `Bound`
+- PV status: `Bound`
+- PV claim: `project/todo-image-cache-pvc`
+
+This procedure reuses the existing PersistentVolume and its data instead of creating a new storage volume.
+
+## Test the application 
+
+Test the application through the existing external address:
+`http://todo.localhost:8081`
+
+### Remove the old resources from default
+
+Once the new application and Ingress have been verified, remove the previous Deployments and Services:
+```powershell
+kubectl delete deployment todo-app -n default
+kubectl delete deployment todo-backend -n default
+kubectl delete service todo-app-svc -n default
+kubectl delete service todo-backend-svc -n default
+```
+
+The old PVC was already deleted during the storage migration. Also, delete the previous Ingress before applying
+the updated one.

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LogReader")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e727b7d0ed89e5804e92e98f59126e6c29005221")]
 [assembly: System.Reflection.AssemblyProductAttribute("LogReader")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LogReader")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

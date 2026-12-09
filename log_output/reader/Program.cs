@@ -2,6 +2,9 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 var filePath = "/usr/src/app/files/output.txt";
+var configFilePath = "/usr/src/app/config/information.txt";
+
+var message = Environment.GetEnvironmentVariable("MESSAGE") ?? "";
 
 var httpClient = new HttpClient
 {
@@ -21,6 +24,8 @@ app.MapGet("/", async () =>
 
     try
     {
+        var information = await File.ReadAllTextAsync(configFilePath);
+
         await using var stream = new FileStream(
             filePath,
             FileMode.Open,
@@ -33,17 +38,21 @@ app.MapGet("/", async () =>
 
         var pingpongCount = await httpClient.GetStringAsync("pongs");
 
-        content += $"Ping / Pongs: {pingpongCount.Trim()}";
+        var response =
+            $"file content: {information.TrimEnd()}\n" +
+            $"env variable: MESSAGE={message}\n" +
+            $"{content.TrimEnd()}\n" +
+            $"Ping / Pongs: {pingpongCount.Trim()}";
 
         return Results.Text(
-            content,
+            response,
             contentType: "text/plain"
         );
     }
     catch (IOException)
     {
         return Results.Problem(
-            detail: "Unable to read the log file.",
+            detail: "Unable to read the required files.",
             statusCode: StatusCodes.Status503ServiceUnavailable
         );
     }

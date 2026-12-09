@@ -1,66 +1,100 @@
-### Exercise 2.3 – Keep them separated
+# Exercise 2.5 — Documentation and ConfigMaps
 
-Created a dedicated Kubernetes namespace called `exercises` to organize the applications developed throughout the course.
-- Created the `exercises` namespace.
-- Moved the Log Output Deployment and Service into `exercises`.
-- Moved the Ping-pong Deployment and Service into `exercises`.
-- Moved the `ping-log-ingress` Ingress resource into `exercises`.
-- Kept the project applications in the `default` namespace.
+Configure the Log Output application using a Kubernetes ConfigMap to externalize application configuration.
+The exercise demonstrates how to provide configuration to containers through:
+- Environment variables.
+- Files mounted as volumes.
 
-**Kubernetes configuration**
-- Updated the application manifests to specify `namespace: exercises`.
-- Preserved the existing container images, labels, selectors, volumes and node selectors.
-- Maintained communication between Log Output and Ping-pong through Kubernetes Service DNS.
-- Preserved the Traefik Ingress configuration and its existing routes.
+The application must display both configuration values alongside its existing log output and Ping-pong counter.
+The `log-reader` container consumes the ConfigMap through an environment variable and a mounted volume.
 
-## Deployment instructions
+```text
+Namespace: exercises
 
-Create the namespace:
-```bash
-kubectl create namespace exercises
+ConfigMap: log-output-config
+    ├── MESSAGE = "hello world"
+    └── information.txt = "this text is from file"
+             │
+             ▼
+       log-output Pod
+       ├── log-generator
+       │     └── shared-logs (emptyDir)
+       │
+       └── log-reader
+             ├── MESSAGE (environment variable)
+             ├── /usr/src/app/config/information.txt
+             └── shared-logs (emptyDir)
 ```
 
-Apply the Ping-pong resources:
-```bash
-kubectl apply -f ping_pong/manifests/deployment.yaml
-kubectl apply -f ping_pong/manifests/service.yaml
+
+Apply the configuration:
+```powershell
+kubectl apply -f .\log_output\manifests\configmap.yaml
 ```
 
-Apply the Log Output resources:
-```bash
-kubectl apply -f log_output/manifests/deployment.yaml
-kubectl apply -f log_output/manifests/service.yaml
+Apply the updated Deployment:
+```powershell
+kubectl apply -f .\log_output\manifests\deployment.yaml
 ```
 
-Verify that both Deployments are ready:
-```bash
-kubectl rollout status deployment/ping-pong -n exercises
+Check the rollout:
+```powershell
 kubectl rollout status deployment/log-output -n exercises
 ```
 
-Move the Ingress to the new namespace. Remove the previous Ingress first to avoid duplicate routing rules for the same host:
-```bash
-kubectl delete ingress ping-log-ingress -n default
-kubectl apply -f ping_pong/manifests/ingress.yaml
+Verify ConfigMap Integration
+```powershell
+kubectl exec -n exercises deployment/log-output -c log-reader -- printenv MESSAGE
 ```
 
-Remove the old Deployments and Services from the default namespace:
-```bash
-kubectl delete deployment log-output ping-pong -n default
-kubectl delete service log-output-svc ping-pong-svc -n default
+Expected output:
+```text
+hello world
 ```
 
-Resource verification
-```bash
-kubectl get deployments,services,ingress,pods -n exercises
-kubectl get deployments,services,ingress,pods -n default
+Verified the mounted file:
+```powershell
+kubectl exec -n exercises deployment/log-output -c log-reader -- cat /usr/src/app/config/information.txt
 ```
 
-Validation
-```bash
+Expected output:
+```text
+this text is from file
+```
+
+Build the updated reader image:
+```powershell
+docker build -t log-reader:2.1 .\log_output\reader\
+```
+
+Import the image into the k3d cluster:
+```powershell
+k3d image import log-reader:2.1 -c k3s-default
+```
+
+Restart the Deployment:
+```powershell
+kubectl rollout restart deployment/log-output -n exercises
+```
+
+Wait for the rollout:
+```powershell
+kubectl rollout status deployment/log-output -n exercises
+```
+
+Test the application through the Ingress:
+```powershell
 Invoke-RestMethod http://localhost:8081/
-Invoke-RestMethod http://localhost:8081/pingpong
 ```
 
-It's possible to validate the application sending a request to the endpoints
-defined in previous exercises.
+The response includes:
+```text
+file content: this text is from file
+env variable: MESSAGE=hello world
+<timestamp> : <generated-uuid>
+Ping / Pongs: 0
+```
+
+## Screenshots
+
+![Output](./screenshots/configdeployment.png)

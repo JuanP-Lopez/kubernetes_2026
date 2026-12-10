@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-config
+  namespace: project
+data:
+  PORT: "8080"
+  TODO_BACKEND_URL: "http://todo-backend-svc"
+  TODO_BACKEND_TIMEOUT_SECONDS: "10"
+  IMAGE_CACHE_PATH: "/app/cache"
+  IMAGE_CACHE_DURATION_MINUTES: "10"
+  IMAGE_SOURCE_URL: "https://picsum.photos/1200"
+  IMAGE_DOWNLOAD_TIMEOUT_SECONDS: "30"
+  ENABLE_SHUTDOWN_ENDPOINT: "true"

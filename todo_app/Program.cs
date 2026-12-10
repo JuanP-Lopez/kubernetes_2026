@@ -4,32 +4,49 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var portVal = Environment.GetEnvironmentVariable("PORT");
-var port = int.TryParse(portVal, out var definedPort) && definedPort is > 0 and <= 65535 ? definedPort : 8080;
+var port = int.Parse(
+    Environment.GetEnvironmentVariable("PORT")
+    ?? throw new InvalidOperationException("PORT is required.")
+);
 
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 var app = builder.Build();
+
 var todoBackendUrl =
     Environment.GetEnvironmentVariable("TODO_BACKEND_URL")
-    ?? "http://localhost:8080";
+    ?? throw new InvalidOperationException("TODO_BACKEND_URL is required.");
 
 var todoHttpClient = new HttpClient
 {
     BaseAddress = new Uri(todoBackendUrl.TrimEnd('/') + "/"),
-    Timeout = TimeSpan.FromSeconds(10)
+    Timeout = TimeSpan.FromSeconds(
+        int.Parse(Environment.GetEnvironmentVariable("TODO_BACKEND_TIMEOUT_SECONDS")!)
+    )
 };
 
-var cacheDirectory = Environment.GetEnvironmentVariable("IMAGE_CACHE_PATH") ?? "/app/cache";
+var cacheDirectory =
+    Environment.GetEnvironmentVariable("IMAGE_CACHE_PATH")
+    ?? throw new InvalidOperationException("IMAGE_CACHE_PATH is required.");
+
 var imagePath = Path.Combine(cacheDirectory, "image.jpg");
 var metadataPath = Path.Combine(cacheDirectory, "metadata.txt");
 var temporaryImagePath = Path.Combine(cacheDirectory, "image.tmp");
 var temporaryMetadataPath = Path.Combine(cacheDirectory, "metadata.tmp");
 
-var cacheDuration = TimeSpan.FromMinutes(10);
+var cacheDuration = TimeSpan.FromMinutes(
+    int.Parse(Environment.GetEnvironmentVariable("IMAGE_CACHE_DURATION_MINUTES")!)
+);
+
+var imageSourceUrl =
+    Environment.GetEnvironmentVariable("IMAGE_SOURCE_URL")
+    ?? throw new InvalidOperationException("IMAGE_SOURCE_URL is required.");
 
 var httpClient = new HttpClient
 {
-    Timeout = TimeSpan.FromSeconds(30)
+    Timeout = TimeSpan.FromSeconds(
+        int.Parse(Environment.GetEnvironmentVariable("IMAGE_DOWNLOAD_TIMEOUT_SECONDS")!)
+    )
 };
 
 var refreshLock = new SemaphoreSlim(1, 1);
@@ -60,9 +77,7 @@ async Task RefreshImageAsync()
 
         Console.WriteLine("Downloading a new image from Lorem Picsum...");
 
-        using var response = await httpClient.GetAsync(
-            "https://picsum.photos/1200"
-        );
+        using var response = await httpClient.GetAsync(imageSourceUrl);
 
         response.EnsureSuccessStatusCode();
 

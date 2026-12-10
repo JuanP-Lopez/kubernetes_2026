@@ -38,7 +38,11 @@ app.MapPost("/todos", (CreateTodoRequest request) =>
     }
 });
 
-app.Run("http://0.0.0.0:8080");
+var port = int.Parse(
+    Environment.GetEnvironmentVariable("PORT")
+    ?? throw new InvalidOperationException("PORT is required.")
+);
+app.Run($"http://0.0.0.0:{port}");
 
 record TodoItem(int Id, string Task);
 record CreateTodoRequest(string Task);

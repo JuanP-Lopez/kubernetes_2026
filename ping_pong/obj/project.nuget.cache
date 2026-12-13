@@ -1,8 +1,13 @@
 {
   "version": 2,
-  "dgSpecHash": "739O3vZn4wY=",
+  "dgSpecHash": "kOqOJj++4I4=",
   "success": true,
   "projectFilePath": "C:\\Users\\lopez\\Escritorio\\kubernetes_2026\\ping_pong\\ping_pong.csproj",
-  "expectedPackageFiles": [],
+  "expectedPackageFiles": [
+    "C:\\Users\\lopez\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\11.0.0\\microsoft.extensions.dependencyinjection.abstractions.11.0.0.nupkg.sha512",
+    "C:\\Users\\lopez\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\11.0.0\\microsoft.extensions.logging.abstractions.11.0.0.nupkg.sha512",
+    "C:\\Users\\lopez\\.nuget\\packages\\npgsql\\11.0.0\\npgsql.11.0.0.nupkg.sha512",
+    "C:\\Users\\lopez\\.nuget\\packages\\system.diagnostics.diagnosticsource\\11.0.0\\system.diagnostics.diagnosticsource.11.0.0.nupkg.sha512"
+  ],
   "logs": []
 }

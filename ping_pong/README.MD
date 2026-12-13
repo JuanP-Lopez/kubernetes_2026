@@ -1,66 +1,53 @@
-### Exercise 2.3 – Keep them separated
+# Exercise 2.7 — Stateful applications
 
-Created a dedicated Kubernetes namespace called `exercises` to organize the applications developed throughout the course.
-- Created the `exercises` namespace.
-- Moved the Log Output Deployment and Service into `exercises`.
-- Moved the Ping-pong Deployment and Service into `exercises`.
-- Moved the `ping-log-ingress` Ingress resource into `exercises`.
-- Kept the project applications in the `default` namespace.
+Deploy PostgreSQL as a StatefulSet and modify the Ping-pong application to persist its request counter in the database.
+- Deployed PostgreSQL 16 using a StatefulSet with one replica.
+- Created a headless Service (`postgres-svc`).
+- Configured a 1Gi PersistentVolumeClaim using the `local-path` StorageClass.
+- Stored database credentials in a Kubernetes Secret.
+- Integrated PostgreSQL into the ASP.NET Core application using Npgsql.
+- Created the `ping_pong_counter` table automatically at application startup.
+- Updated `/pingpong` to increment the database counter and `/pongs` to retrieve it.
 
-**Kubernetes configuration**
-- Updated the application manifests to specify `namespace: exercises`.
-- Preserved the existing container images, labels, selectors, volumes and node selectors.
-- Maintained communication between Log Output and Ping-pong through Kubernetes Service DNS.
-- Preserved the Traefik Ingress configuration and its existing routes.
+All resources are deployed in the `exercises` namespace.
 
-## Deployment instructions
+## Deployment
 
-Create the namespace:
-```bash
-kubectl create namespace exercises
+Build and import the application image:
+```powershell
+docker build -t ping_pong:2.7 .\ping_pong\
+k3d image import ping_pong:2.7 -c k3s-default
 ```
 
-Apply the Ping-pong resources:
-```bash
-kubectl apply -f ping_pong/manifests/deployment.yaml
-kubectl apply -f ping_pong/manifests/service.yaml
+Apply the PostgreSQL and Ping-pong manifests:
+```powershell
+kubectl apply -f .\ping_pong\manifests\postgres.yaml
+kubectl apply -f .\ping_pong\manifests\deployment.yaml
 ```
 
-Apply the Log Output resources:
-```bash
-kubectl apply -f log_output/manifests/deployment.yaml
-kubectl apply -f log_output/manifests/service.yaml
+Verify the resources:
+```powershell
+kubectl get pods,pvc,svc -n exercises
 ```
 
-Verify that both Deployments are ready:
-```bash
-kubectl rollout status deployment/ping-pong -n exercises
-kubectl rollout status deployment/log-output -n exercises
-```
+## Verification
 
-Move the Ingress to the new namespace. Remove the previous Ingress first to avoid duplicate routing rules for the same host:
-```bash
-kubectl delete ingress ping-log-ingress -n default
-kubectl apply -f ping_pong/manifests/ingress.yaml
-```
-
-Remove the old Deployments and Services from the default namespace:
-```bash
-kubectl delete deployment log-output ping-pong -n default
-kubectl delete service log-output-svc ping-pong-svc -n default
-```
-
-Resource verification
-```bash
-kubectl get deployments,services,ingress,pods -n exercises
-kubectl get deployments,services,ingress,pods -n default
-```
-
-Validation
-```bash
-Invoke-RestMethod http://localhost:8081/
+Test the application:
+```powershell
 Invoke-RestMethod http://localhost:8081/pingpong
+Invoke-RestMethod http://localhost:8081/pongs
 ```
 
-It's possible to validate the application sending a request to the endpoints
-defined in previous exercises.
+Check the database counter:
+```powershell
+kubectl exec -n exercises postgres-0 -- psql -U pingpong -d pingpong -c "SELECT * FROM ping_pong_counter;"
+```
+
+## Result
+
+Successfully deployed a stateful PostgreSQL database and integrated it with Ping-pong. The counter persists across Pod restarts through Kubernetes persistent storage.
+
+## Screenshot
+
+In the following screenshot we can see the application counter after consulting both endpoint and Database.
+![Results on Terminal](./screenshots/terminal_postgres.png)

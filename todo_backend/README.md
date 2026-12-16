@@ -1,21 +1,34 @@
-## Exercise 2.6 — The project, step 10
+# Exercise 2.8 – The Project, Step 11
 
-Remove hardcoded operational configuration from the application source code and provide configuration to Kubernetes Pods through environment variables.
+Persist Todo App data in a PostgreSQL database running as a Kubernetes StatefulSet.
+- Deployed PostgreSQL 16 using a StatefulSet with one replica.
+- Created a 1Gi persistent volume claim using the `local-path` StorageClass.
+- Configured database credentials through a Kubernetes Secret.
+- Configured database connection settings through a ConfigMap.
+- Integrated the ASP.NET Core backend with PostgreSQL using Npgsql 11.0.0.
+- Implemented persistent `GET /todos` and `POST /todos` operations.
 
-### Implementation
-- Externalized application ports using the `PORT` environment variable.
-- Moved the Todo Backend URL and HTTP timeout settings into environment variables.
-- Externalized image cache path, cache duration, image source URL, and download timeout.
-- Externalized the shutdown endpoint setting.
-- Created a Kubernetes ConfigMap named `todo-config` in the `project` namespace.
-- Configured Todo App to consume ConfigMap values through `envFrom`.
-- Configured Todo Backend to consume its port through `configMapKeyRef`.
+## Deployment
 
-### Deployment
+```powershell
+kubectl apply -f .\todo_backend\manifests\postgres-configmap.yaml
+kubectl apply -f .\todo_backend\manifests\postgres.yaml
 
-Built and imported the updated Docker images:
+docker build -t todo_backend:2.8 .\todo_backend
+k3d image import todo_backend:2.8 -c k3s-default
 
-- `todo_app:2.3`
-- `todo_backend:2.3`
+kubectl apply -f .\todo_backend\manifests\deployment.yaml
+```
 
-Updated both Kubernetes Deployments and verified successful rollouts.
+## Verification
+
+- PostgreSQL Pod reached `Running` state.
+- Persistent volume claim reached `Bound` state.
+- Database table `todos` was created successfully.
+- Created and retrieved Todo records through the API.
+- Verified stored records directly using PostgreSQL.
+- Deleted and recreated the backend Pod and confirmed that Todo records remained available.
+
+## Conclusion
+
+Todo App now stores its data in PostgreSQL, ensuring persistence across backend Pod restarts.

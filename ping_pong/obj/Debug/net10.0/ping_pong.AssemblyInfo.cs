@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ping_pong")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e9eeada7ce6866a54926c6410eab7dc617b00cfe")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+287f5b2e43bca83dccfa37c47eb636946ac3c6b2")]
 [assembly: System.Reflection.AssemblyProductAttribute("ping_pong")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ping_pong")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

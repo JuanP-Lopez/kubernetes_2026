@@ -32,6 +32,7 @@
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.6/todo_backend">2.6. The project, step 10</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.7/ping_pong">2.7. Stateful applications</a></li>
     <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.8/todo_backend">2.8. The project, step 11</a></li>
+    <li><a href="https://github.com/JuanP-Lopez/kubernetes_2026/releases/tag/2.9/todo_backend">2.9. The project, step 12</a></li>
 </ul>
 
 ## Stack

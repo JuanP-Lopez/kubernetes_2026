@@ -1,34 +1,41 @@
-# Exercise 2.8 – The Project, Step 11
+# Exercise 2.9 – The Project, Step 12
 
-Persist Todo App data in a PostgreSQL database running as a Kubernetes StatefulSet.
-- Deployed PostgreSQL 16 using a StatefulSet with one replica.
-- Created a 1Gi persistent volume claim using the `local-path` StorageClass.
-- Configured database credentials through a Kubernetes Secret.
-- Configured database connection settings through a ConfigMap.
-- Integrated the ASP.NET Core backend with PostgreSQL using Npgsql 11.0.0.
-- Implemented persistent `GET /todos` and `POST /todos` operations.
+Automatically generate a new Todo every hour containing a randomly selected Wikipedia article URL.
+- Created a Kubernetes CronJob scheduled to run every hour.
+- Used `curl` to request a random Wikipedia article.
+- Retrieved the final URL after following Wikipedia's redirect.
+- Sent a POST request to the Todo backend.
+- Stored generated Todos in PostgreSQL through the existing API.
 
 ## Deployment
 
+Apply cronjob:
 ```powershell
-kubectl apply -f .\todo_backend\manifests\postgres-configmap.yaml
-kubectl apply -f .\todo_backend\manifests\postgres.yaml
-
-docker build -t todo_backend:2.8 .\todo_backend
-k3d image import todo_backend:2.8 -c k3s-default
-
-kubectl apply -f .\todo_backend\manifests\deployment.yaml
+kubectl apply -f .\todo_backend\manifests\cronjob.yaml
 ```
 
 ## Verification
 
-- PostgreSQL Pod reached `Running` state.
-- Persistent volume claim reached `Bound` state.
-- Database table `todos` was created successfully.
-- Created and retrieved Todo records through the API.
-- Verified stored records directly using PostgreSQL.
-- Deleted and recreated the backend Pod and confirmed that Todo records remained available.
+Verify the cronjob with a simple job:
+```powershell
+kubectl get cronjob -n project
 
-## Conclusion
+kubectl create job wikipedia-todo-test `
+  --from=cronjob/wikipedia-todo -n project
 
-Todo App now stores its data in PostgreSQL, ensuring persistence across backend Pod restarts.
+kubectl wait --for=condition=complete job/wikipedia-todo-test `
+  -n project --timeout=180s
+
+kubectl logs job/wikipedia-todo-test -n project
+```
+
+- Confirmed successful Wikipedia redirection.
+- Verified that the generated Todo was created through the backend API.
+- Confirmed the generated Todo was stored in PostgreSQL.
+
+## Screenshot
+
+The CronJob automatically generates Wikipedia reading reminders every hour.
+
+Cronjob tested succesfully.
+![Terminal](./screenshot/cronjob.png)

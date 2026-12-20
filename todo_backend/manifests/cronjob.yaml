@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wikipedia-todo
+  namespace: project
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: wikipedia-todo
+              image: curlimages/curl:8.12.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+
+                  article_url=$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+                    https://en.wikipedia.org/wiki/Special:Random)
+
+                  echo "Selected article: $article_url"
+
+                  curl -fsS -X POST \
+                    http://todo-backend-svc/todos \
+                    -H "Content-Type: application/json" \
+                    --data "{\"task\":\"Read ${article_url}\"}"
+
+                  echo "Todo created successfully."
